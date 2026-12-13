@@ -20,7 +20,7 @@ public final class ChronicleCli {
     static void run(String[] args) throws IOException {
         if (args.length == 0) {
             throw new IllegalArgumentException(
-                    "Usage: add <text> | list | search <YYYY-MM-DD> (UTC journal)"
+                    "Usage: add <text> | list [--limit N] | search <YYYY-MM-DD> (UTC journal)"
             );
         }
         Path path = Path.of(System.getProperty("chronicle.file", "journal.txt"));
@@ -33,12 +33,43 @@ public final class ChronicleCli {
                 journal.add(String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length)));
                 System.out.println("Entry added.");
                 break;
-            case "list":
-                if (args.length != 1) {
-                    throw new IllegalArgumentException("list takes no arguments.");
+            case "list": {
+                if (args.length == 1) {
+                    journal.list().forEach(System.out::println);
+                    break;
                 }
-                journal.list().forEach(System.out::println);
+
+                if (args.length != 3 || !args[1].equals("--limit")) {
+                    throw new IllegalArgumentException(
+                            "Usage: list [--limit N]"
+                    );
+                }
+
+                int limit;
+
+                try {
+                    limit = Integer.parseInt(args[2]);
+                } catch (NumberFormatException e) {
+                    throw new IllegalArgumentException(
+                            "Limit must be a positive integer."
+                    );
+                }
+
+                if (limit <= 0) {
+                    throw new IllegalArgumentException(
+                            "Limit must be a positive integer."
+                    );
+                }
+
+                java.util.List<String> entries = journal.list();
+
+                int start = Math.max(0, entries.size() - limit);
+
+                entries.subList(start, entries.size())
+                        .forEach(System.out::println);
+
                 break;
+            }
             case "search":
                 if (args.length != 2) {
                     throw new IllegalArgumentException("search requires one ISO date.");
